@@ -281,9 +281,9 @@ export default function TicketDetailPage({ params }: { params: Promise<{ id: str
                     <div style={{ flex: 1 }}>
                       <span style={{ fontSize: '0.8125rem', color: '#374151' }}>
                         <strong>{log.users?.full_name || 'System'}</strong> {log.action.replace(/_/g, ' ')}
-                        {log.action === 'status_changed' && log.meta.after && (
-                          <> → <span style={{ color: STATUS_COLORS[log.meta.after as string] || '#6b7280', fontWeight: '600' }}>{log.meta.after as string}</span></>
-                        )}
+                        {log.action === 'status_changed' && log.meta.after
+                          ? (() => { const s = String(log.meta.after); return <> → <span style={{ color: STATUS_COLORS[s] || '#6b7280', fontWeight: '600' }}>{s}</span></>; })()
+                          : null}
                       </span>
                       <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                         {new Date(log.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
