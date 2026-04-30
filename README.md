@@ -141,8 +141,7 @@ FixFlow replaces **paper, spreadsheets, and WhatsApp chaos** with one intelligen
 |---|---|---|---|
 | **Starter** | ₹499/mo | $9/mo | Single shop, 1 user, 500 tickets/mo |
 | **Growth** | ₹1,499/mo | $29/mo | Up to 5 users, unlimited tickets, POS, Inventory |
-| **Pro** | ₹2,999/mo | $59/mo | Unlimited users, AMC, Purchases, WhatsApp automation, priority support |
-| **Enterprise** | Custom | Custom | Multi-branch, API access, white-label, dedicated onboarding |
+| **Pro** | ₹2,999/mo | $59/mo | Unlimited users, AMC, Purchases, priority support |
 
 ### Why Will They Pay?
 
