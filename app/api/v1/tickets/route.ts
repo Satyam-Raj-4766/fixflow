@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase'
+import { notifyTicketCreated } from '@/lib/notifications'
 
 export async function GET(req: NextRequest) {
   try {
@@ -14,6 +15,7 @@ export async function GET(req: NextRequest) {
     const status = url.searchParams.get('status')
     const priority = url.searchParams.get('priority')
     const search = url.searchParams.get('search')
+    const ticketType = url.searchParams.get('type')
     const page = parseInt(url.searchParams.get('page') || '1')
     const pageSize = parseInt(url.searchParams.get('pageSize') || '25')
 
@@ -26,6 +28,7 @@ export async function GET(req: NextRequest) {
 
     if (status) query = query.eq('status', status)
     if (priority) query = query.eq('priority', priority)
+    if (ticketType) query = query.eq('ticket_type', ticketType)
     if (search) query = query.or(`ticket_number.ilike.%${search}%,problem.ilike.%${search}%,device_brand.ilike.%${search}%,device_model.ilike.%${search}%`)
 
     const { data, error, count } = await query
@@ -51,7 +54,8 @@ export async function POST(req: NextRequest) {
     const {
       customer_id, device_brand, device_model, device_serial,
       problem, condition_notes, priority, estimated_cost,
-      assigned_to, expected_date,
+      assigned_to, expected_date, ticket_type,
+      storage_device_type, storage_capacity_gb, failure_mode,
     } = body
 
     if (!problem) return NextResponse.json({ error: 'Problem description is required' }, { status: 400 })
@@ -70,12 +74,27 @@ export async function POST(req: NextRequest) {
         estimated_cost: estimated_cost || null,
         assigned_to: assigned_to || null,
         expected_date: expected_date || null,
+        ticket_type: ticket_type || 'repair',
+        storage_device_type: storage_device_type || null,
+        storage_capacity_gb: storage_capacity_gb || null,
+        failure_mode: failure_mode || null,
         status: 'Received',
       })
       .select()
       .single()
 
     if (error) throw error
+
+    // Fire-and-forget customer notification
+    if (data.customer_id) {
+      notifyTicketCreated({
+        tenantId: profile.tenant_id,
+        ticketId: data.id,
+        ticketNumber: data.ticket_number,
+        customerId: data.customer_id,
+        portalToken: data.customer_portal_token,
+      }).catch(e => console.error('[notifyTicketCreated]', e))
+    }
 
     return NextResponse.json({ ticket: data }, { status: 201 })
   } catch (err: unknown) {

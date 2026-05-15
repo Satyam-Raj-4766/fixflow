@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import toast from 'react-hot-toast'
 
 interface Customer { id: string; full_name: string; phone: string | null }
 interface UserProfile { id: string; full_name: string | null }
@@ -29,6 +30,24 @@ export default function NewTicketPage() {
   const [showNewCustomer, setShowNewCustomer] = useState(false)
   const [newCustomer, setNewCustomer] = useState({ full_name: '', phone: '', email: '' })
   const [creatingCustomer, setCreatingCustomer] = useState(false)
+  const [stagedPhotos, setStagedPhotos] = useState<File[]>([])
+  const [photoPreviews, setPhotoPreviews] = useState<string[]>([])
+  const photoInputRef = useRef<HTMLInputElement>(null)
+
+  const onPickPhotos = (files: FileList | null) => {
+    if (!files) return
+    const arr = Array.from(files)
+    setStagedPhotos(prev => [...prev, ...arr])
+    arr.forEach(f => {
+      const reader = new FileReader()
+      reader.onload = () => setPhotoPreviews(prev => [...prev, reader.result as string])
+      reader.readAsDataURL(f)
+    })
+  }
+  const removeStagedPhoto = (i: number) => {
+    setStagedPhotos(prev => prev.filter((_, idx) => idx !== i))
+    setPhotoPreviews(prev => prev.filter((_, idx) => idx !== i))
+  }
 
   useEffect(() => {
     fetch('/api/v1/customers?pageSize=100').then(r => r.json()).then(d => setCustomers(d.customers || []))
@@ -71,9 +90,21 @@ export default function NewTicketPage() {
     if (!res.ok) {
       setError(data.error || 'Failed to create ticket')
       setLoading(false)
-    } else {
-      router.push(`/tickets/${data.ticket.id}`)
+      return
     }
+
+    // Upload staged photos
+    if (stagedPhotos.length > 0) {
+      const fd = new FormData()
+      stagedPhotos.forEach(f => fd.append('files', f))
+      const uploadRes = await fetch(`/api/v1/tickets/${data.ticket.id}/images`, { method: 'POST', body: fd })
+      if (!uploadRes.ok) {
+        toast.error('Ticket created, but some photos failed to upload')
+      } else {
+        toast.success(`Uploaded ${stagedPhotos.length} photo${stagedPhotos.length > 1 ? 's' : ''}`)
+      }
+    }
+    router.push(`/tickets/${data.ticket.id}`)
   }
 
   const inputStyle = { width: '100%', padding: '0.6875rem 0.875rem', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.9rem', color: '#0f172a', outline: 'none', background: 'white', boxSizing: 'border-box' as const, fontFamily: 'inherit' }
@@ -228,6 +259,33 @@ export default function NewTicketPage() {
               />
             </div>
           </div>
+        </div>
+
+        {/* Photos */}
+        <div style={sectionStyle}>
+          <h2 style={{ fontSize: '0.9375rem', fontWeight: '700', color: '#0f172a', margin: '0 0 0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <span style={{ width: '24px', height: '24px', borderRadius: '6px', background: 'linear-gradient(135deg, #ec4899, #f97316)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </span>
+            Before-Repair Photos <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 400 }}>(optional)</span>
+          </h2>
+          <p style={{ fontSize: '0.8125rem', color: '#64748b', margin: '0 0 0.75rem' }}>Document the device condition. Photos will be linked to the ticket on save.</p>
+          <input ref={photoInputRef} type="file" accept="image/*" multiple capture="environment" style={{ display: 'none' }} onChange={e => onPickPhotos(e.target.files)} />
+          <button type="button" onClick={() => photoInputRef.current?.click()} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 0.875rem', border: '2px dashed #cbd5e1', borderRadius: '10px', background: '#f8fafc', color: '#0f766e', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Take / Add Photos
+          </button>
+          {photoPreviews.length > 0 && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: '0.5rem', marginTop: '0.875rem' }}>
+              {photoPreviews.map((src, i) => (
+                <div key={i} style={{ position: 'relative', aspectRatio: '1', borderRadius: '8px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <button type="button" onClick={() => removeStagedPhoto(i)} style={{ position: 'absolute', top: '4px', right: '4px', width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(0,0,0,0.65)', color: 'white', border: 'none', cursor: 'pointer', fontSize: '0.8125rem' }}>×</button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Priority & scheduling */}

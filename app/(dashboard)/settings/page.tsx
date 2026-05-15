@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
+import LogoUploader from '@/components/LogoUploader'
 
 export const metadata = { title: 'Settings — FixFlow' }
 
@@ -39,6 +40,10 @@ export default async function SettingsPage() {
       {/* Shop */}
       <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1px solid #e2e8f0', marginBottom: '1rem' }}>
         <h2 style={{ fontSize: '0.9375rem', fontWeight: '700', color: '#0f172a', margin: '0 0 1.25rem' }}>Shop Details</h2>
+        <div style={{ marginBottom: '1.25rem', paddingBottom: '1.25rem', borderBottom: '1px solid #f1f5f9' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#64748b', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Logo</div>
+          <LogoUploader initialLogoUrl={(tenant?.logo_url as string | null) || null} />
+        </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
           {[
             { label: 'Shop Name', value: String(tenant?.name || '—') },
